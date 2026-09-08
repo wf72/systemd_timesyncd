@@ -24,7 +24,7 @@
   stat:
     path: /etc/systemd/timesyncd.conf
   register: register_name
-  
+
 - name: Configure systemd-timesyncd
   template:
     src: timesyncd.conf.j2
@@ -40,4 +40,4 @@
     name: systemd-timesyncd.service
     enabled: yes
     state: started
-  when: (ansible_facts.services is defined and ansible_facts.services['systemd-timesyncd.service'] is defined  and ansible_facts.services['systemd-timesyncd.service']['source'] == 'systemd') and ((ansible_distribution == 'Debian' and ansible_distribution_major_version|int >= 11) or (ansible_distribution == 'Ubuntu' and ansible_distribution_major_version|int >= 20))
+  when: (ansible_distribution == 'Debian' and ansible_distribution_major_version|int >= 11) or (ansible_distribution == 'Ubuntu' and ansible_distribution_major_version|int >= 20)
