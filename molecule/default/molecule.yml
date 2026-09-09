@@ -4,10 +4,10 @@ dependency:
 driver:
   name: docker
 platforms:
-  - name: debian_11
-    image: debian:11
   - name: debian_12
     image: debian:12
+  - name: debian_13
+    image: debian:13
   - name: ubuntu_22.04
     image: ubuntu:22.04
   - name: ubuntu_24.04
