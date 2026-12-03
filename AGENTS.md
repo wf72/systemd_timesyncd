@@ -51,8 +51,26 @@ all of these in sync:
 - Containers run without systemd as PID 1, so service start/restart tasks are
   skipped in tests; verify.yml checks configs and timezone, not service state.
 
+## Commit conventions
+
+All commits must follow [Conventional Commits](https://www.conventionalcommits.org/):
+`feat:`, `fix:`, `perf:`, `refactor:`, `revert:` trigger releases;
+`docs:`, `test:`, `ci:`, `chore:` do not. `!` after the type marks a breaking
+change (major version bump). The full mapping is documented in `README.md`
+("Commit conventions") and encoded in `cliff.toml` — keep both in sync when
+changing it.
+
 ## CI / release
 
-- `.github/workflows/main.yml` — molecule test on push, Galaxy release on tags
-  (via `robertdebock/molecule-action` and `robertdebock/galaxy-action`).
+- `.github/workflows/main.yml` — molecule tests (`robertdebock/molecule-action`);
+  runs on pushes to non-main branches, on PRs, and is reused by the release
+  workflow via `workflow_call`.
+- `.github/workflows/release.yml` — automated releases on every push to `main`:
+  tests → version bump and `CHANGELOG.md` via git-cliff (`cliff.toml`) →
+  tag → GitHub release → Galaxy publish (`robertdebock/galaxy-action`).
+  Tags have no `v` prefix (e.g. `1.2.0`).
+- Releases are driven purely by commit history — there is no manual tagging
+  step. `workflow_dispatch` with a forced bump type exists for manual releases.
+- The workflow commits `CHANGELOG.md` and tags using `GITHUB_TOKEN`; such
+  pushes do not re-trigger workflows, so no `[skip ci]` is needed.
 - Do not reintroduce Travis CI or the legacy `tests/` scaffold — they were removed.

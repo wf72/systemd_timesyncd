@@ -64,6 +64,62 @@ None
         - another.ntp.host
 ```
 
+## Commit conventions
+
+This project uses [Conventional Commits](https://www.conventionalcommits.org/).
+Every commit message must start with a type prefix:
+
+```
+<type>(<optional scope>): <short description>
+```
+
+| Prefix          | Meaning                              | Version bump | In changelog |
+| --------------- | ------------------------------------ | :----------: | :----------: |
+| `feat:`         | New functionality                    | minor        | yes          |
+| `fix:`          | Bug fix                              | patch        | yes          |
+| `perf:`         | Performance improvement              | patch        | yes          |
+| `refactor:`     | Code change without behavior change  | patch        | yes          |
+| `revert:`       | Reverts a previous commit            | patch        | yes          |
+| `feat!:` etc.   | Breaking change (`!` after the type) | major        | yes          |
+| `docs:`         | Documentation only                   | —            | no           |
+| `test:`         | Tests only                           | —            | no           |
+| `ci:`           | CI/CD changes                        | —            | no           |
+| `chore:`        | Housekeeping                         | —            | no           |
+
+Examples:
+
+```
+feat: add chrony support for Ubuntu 26.04
+fix: correct handler condition for containers
+feat!: drop Debian 11 support
+```
+
+The commit subject becomes a changelog line, so write it as a readable
+description of the change.
+
+## Release process
+
+Releases are fully automated by the `Release` workflow
+(`.github/workflows/release.yml`) — no manual tagging or changelog editing.
+
+On every push to `main`:
+
+1. Molecule tests run (`.github/workflows/main.yml`, reused via `workflow_call`).
+2. If any `feat`/`fix`/`perf`/`refactor` commits landed since the last tag,
+   [git-cliff](https://git-cliff.org/) computes the next version from the
+   commit prefixes (see the table above).
+3. The workflow updates `CHANGELOG.md`, commits it, creates and pushes a tag
+   (e.g. `1.2.0`, without a `v` prefix).
+4. A GitHub release with the generated changelog is published.
+5. The new version is published to Ansible Galaxy.
+
+If there are no release-worthy commits (only `docs:`, `ci:`, `chore:` etc.),
+the release step is skipped.
+
+Manual release: run the **Release** workflow via *Actions → Release → Run
+workflow* and choose a bump type (`patch`/`minor`/`major`) to force a release
+regardless of commit prefixes.
+
 ## License
 
 This work is licensed under a [Creative Commons Attribution-ShareAlike 4.0 International License](http://creativecommons.org/licenses/by-sa/4.0/).
