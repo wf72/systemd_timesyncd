@@ -1,5 +1,7 @@
 ---
 timesync_timezone: Etc/UTC
+timesync_ntp_hosts:
+  - pool.ntp.org
 timesync_fallback_ntp_hosts:
   - 0.pool.ntp.org
   - 1.pool.ntp.org
