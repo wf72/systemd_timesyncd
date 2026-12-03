@@ -1,1 +1,30 @@
-venv
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+
+# Ansible
+*.retry
+ansible_facts.json
+
+# Molecule
+.molecule/
+molecule/*/ephemeral_directory/
+molecule/*/ansible_private_key_file
+
+# Ansible-lint / yamllint caches
+.ansible/
+.ansible-lint
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
