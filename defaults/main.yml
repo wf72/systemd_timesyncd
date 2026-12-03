@@ -6,3 +6,10 @@ timesync_fallback_ntp_hosts:
   - 2.pool.ntp.org
   - 3.pool.ntp.org
 timesync_write_hwclock_on_change: false
+
+
+chrony_allow_enable: false
+chrony_allow:
+  - 127.0.0.1
+
+chrony_enable_leap_second_options: false

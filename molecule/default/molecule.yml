@@ -1,6 +1,4 @@
 ---
-dependency:
-  name: galaxy
 driver:
   name: docker
 platforms:
@@ -12,6 +10,8 @@ platforms:
     image: ubuntu:22.04
   - name: ubuntu_24.04
     image: ubuntu:24.04
+  - name: ubuntu_26.04
+    image: ubuntu:26.04
 provisioner:
   name: ansible
 verifier:

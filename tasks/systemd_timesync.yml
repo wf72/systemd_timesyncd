@@ -1,0 +1,30 @@
+---
+- name: Install systemd-timesyncd
+  ansible.builtin.apt:
+    name: 
+      - tzdata
+      - systemd-timesyncd
+    update_cache: yes
+
+- name: check timesyncd.conf
+  ansible.builtin.stat:
+    path: /etc/systemd/timesyncd.conf
+  register: register_name
+
+- name: Configure systemd-timesyncd
+  ansible.builtin.template:
+    src: timesyncd.conf.j2
+    dest: /etc/systemd/timesyncd.conf
+    mode: 0644
+    owner: root
+    group: root
+  notify: systemd-timesyncd configuration changed
+  when: register_name.stat.exists
+
+- name: Start and enable systemd-timesyncd
+  ansible.builtin.service:
+    name: systemd-timesyncd.service
+    enabled: yes
+    state: started
+  when:
+    - ansible_facts['service_mgr'] == 'systemd'

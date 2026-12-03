@@ -1,0 +1,29 @@
+- name: Chrony variables for ubuntu
+  ansible.builtin.set_fact:
+    chrony_path: /etc/chrony/
+    chrony_service: chrony
+    ntp_service: ntp
+
+- name: Install chrony on ubuntu
+  ansible.builtin.apt:
+    name: chrony
+    cache_valid_time: 3600
+    update_cache: true
+
+- name: Disable ntpd
+  ansible.builtin.service:
+    name: '{{ ntp_service }}'
+    state: stopped
+    enabled: false
+  when:
+    - ntpd_running is defined
+    - ntpd_running is changed
+    - not ansible_check_mode
+    - ansible_facts['service_mgr'] == 'systemd'
+
+- name: Chrony config
+  ansible.builtin.template:
+    src: 'chrony.conf.j2'
+    dest: '{{ chrony_path }}/chrony.conf'
+    mode: '0644'
+  notify: chrony configuration changed

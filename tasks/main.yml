@@ -1,12 +1,4 @@
 ---
-- name: Install systemd-timesyncd
-  ansible.builtin.apt:
-    name: 
-      - tzdata
-      - systemd-timesyncd
-    update_cache: yes
-  when: (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version']|int >= 11) or (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version']|int >= 20)
-
 - name: Install util-linux-extra
   ansible.builtin.apt:
     name: 
@@ -15,33 +7,23 @@
   when: 
     - (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version']|int >= 24) or (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version']|int >= 13)
 
+- name: Install tzdata
+  ansible.builtin.apt:
+    name:
+      - tzdata
+    update_cache: yes
+  when: (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version']|int >= 12) or (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version']|int >= 20)
+
 - name: Set timezone
   community.general.timezone:
     name: "{{ timesync_timezone }}"
-  notify: systemd-timesyncd configuration changed
-  when: (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version']|int >= 11) or (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version']|int >= 20)
-
-- name: check timesyncd.conf
-  ansible.builtin.stat:
-    path: /etc/systemd/timesyncd.conf
-  register: register_name
+  when: (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version']|int >= 12) or (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version']|int >= 20)
 
 - name: Configure systemd-timesyncd
-  ansible.builtin.template:
-    src: timesyncd.conf.j2
-    dest: /etc/systemd/timesyncd.conf
-    mode: 0644
-    owner: root
-    group: root
-  notify: systemd-timesyncd configuration changed
-  when: register_name.stat.exists
-
-- name: Start and enable systemd-timesyncd
-  ansible.builtin.service:
-    name: systemd-timesyncd.service
-    enabled: yes
-    state: started
+  ansible.builtin.include_tasks: systemd_timesync.yml
   when:
-    - ansible_facts['service_mgr'] == 'systemd'
-    - (ansible_distribution == 'Debian' and ansible_distribution_major_version|int >= 11) or 
-      (ansible_distribution == 'Ubuntu' and ansible_distribution_major_version|int >= 20)
+    - (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version']|int >= 22 and ansible_facts['distribution_major_version']|int <= 24) or (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version']|int >= 12)
+
+- name: Configure chrony
+  ansible.builtin.include_tasks: chrony.yml
+  when: ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version']|int == 26

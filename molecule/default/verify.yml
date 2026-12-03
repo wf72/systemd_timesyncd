@@ -1,10 +1,67 @@
 ---
-# This is an example playbook to execute Ansible tests.
-
 - name: Verify
   hosts: all
-  gather_facts: false
+  vars:
+    expected_timezone: Etc/UTC
+    expected_ntp_host: 0.pool.ntp.org
+    is_systemd_timesyncd_os: >-
+      (ansible_facts['distribution'] == 'Ubuntu'
+        and ansible_facts['distribution_major_version']|int >= 22
+        and ansible_facts['distribution_major_version']|int <= 24)
+      or (ansible_facts['distribution'] == 'Debian'
+        and ansible_facts['distribution_major_version']|int >= 12)
+    is_chrony_os: >-
+      ansible_facts['distribution'] == 'Ubuntu'
+      and ansible_facts['distribution_major_version']|int == 26
   tasks:
-  - name: Example assertion
-    ansible.builtin.assert:
-      that: true
+    - name: Get system timezone
+      ansible.builtin.command: cat /etc/timezone
+      register: timezone_file
+      changed_when: false
+
+    - name: Assert timezone matches
+      ansible.builtin.assert:
+        that:
+          - timezone_file.stdout == expected_timezone
+        fail_msg: "Timezone is '{{ timezone_file.stdout }}', expected '{{ expected_timezone }}'"
+
+    - name: Stat timesyncd.conf
+      ansible.builtin.stat:
+        path: /etc/systemd/timesyncd.conf
+      register: timesyncd_conf
+      when: is_systemd_timesyncd_os | bool
+
+    - name: Read timesyncd.conf
+      ansible.builtin.slurp:
+        path: /etc/systemd/timesyncd.conf
+      register: timesyncd_content
+      when: is_systemd_timesyncd_os | bool
+
+    - name: Assert timesyncd is configured
+      ansible.builtin.assert:
+        that:
+          - timesyncd_conf.stat.exists
+          - "'FallbackNTP=' in (timesyncd_content.content | b64decode)"
+          - "expected_ntp_host in (timesyncd_content.content | b64decode)"
+        fail_msg: "/etc/systemd/timesyncd.conf is missing or does not contain expected NTP hosts"
+      when: is_systemd_timesyncd_os | bool
+
+    - name: Stat chrony.conf
+      ansible.builtin.stat:
+        path: /etc/chrony/chrony.conf
+      register: chrony_conf
+      when: is_chrony_os | bool
+
+    - name: Read chrony.conf
+      ansible.builtin.slurp:
+        path: /etc/chrony/chrony.conf
+      register: chrony_content
+      when: is_chrony_os | bool
+
+    - name: Assert chrony is configured
+      ansible.builtin.assert:
+        that:
+          - chrony_conf.stat.exists
+          - "('server ' ~ expected_ntp_host) in (chrony_content.content | b64decode)"
+        fail_msg: "/etc/chrony/chrony.conf is missing or does not contain expected NTP servers"
+      when: is_chrony_os | bool

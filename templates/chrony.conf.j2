@@ -1,0 +1,23 @@
+{% for server in timesync_fallback_ntp_hosts %}
+server {{ server }} iburst
+{% endfor %}
+makestep 10 3
+maxupdateskew 100.0
+driftfile /var/lib/chrony/chrony.drift
+keyfile {{ chrony_path }}/chrony.keys
+logchange 0.5
+rtconutc
+acquisitionport 123
+{% if timesync_write_hwclock_on_change %}
+rtcsync
+{% endif %}
+{% if chrony_allow_enable %}
+{% for network in chrony_allow %}
+allow {{ network }}
+{% endfor %}
+{% endif %}
+{% if chrony_enable_leap_second_options %}
+leapsecmode slew
+maxslewrate 1000
+smoothtime 400 0.001024 leaponly
+{% endif %}
