@@ -14,5 +14,7 @@ platforms:
     image: ubuntu:26.04
 provisioner:
   name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ../../..
 verifier:
   name: ansible
