@@ -1,0 +1,118 @@
+---
+# Automated releases based on Conventional Commits history.
+# On every push to main: run tests, compute the next version with
+# git-cliff, update CHANGELOG.md, tag, create a GitHub release and
+# publish the role to Ansible Galaxy. No manual tagging required.
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Force version bump (auto detects it from commit messages)
+        type: choice
+        default: auto
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/main.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install git-cliff
+        uses: taiki-e/install-action@v2
+        with:
+          tool: git-cliff@2
+
+      - name: Determine next version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump || 'auto' }}
+        run: |
+          set -euo pipefail
+          latest=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          echo "Latest tag: ${latest:-none}"
+
+          if [ "$BUMP" != "auto" ]; then
+            # Compute manually: git-cliff refuses to bump when there are
+            # no conventional commits since the latest tag.
+            IFS=. read -r major minor patch <<< "${latest:-0.0.0}"
+            case "$BUMP" in
+              major) next="$((major + 1)).0.0" ;;
+              minor) next="$major.$((minor + 1)).0" ;;
+              patch) next="$major.$minor.$((patch + 1))" ;;
+            esac
+          elif [ -z "$latest" ]; then
+            next="0.1.0"
+          elif ! git log "$latest..HEAD" --pretty=format:%s \
+              | grep -qE '^(feat|fix|perf|refactor)(\(.+\))?!?:'; then
+            echo "No release-worthy commits since $latest, skipping release"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          else
+            next=$(git cliff --bumped-version)
+          fi
+
+          if [ "$next" = "$latest" ]; then
+            echo "Version unchanged ($next), skipping release"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Next version: $next"
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Update changelog, tag and push
+        if: steps.version.outputs.release == 'true'
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git cliff --tag "$version" --output CHANGELOG.md
+          git add CHANGELOG.md
+          git commit -m "chore(release): $version"
+          git tag "$version"
+          git push origin main "refs/tags/$version"
+
+      - name: Create GitHub release
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          git cliff --latest --strip header --output release_notes.md
+          gh release create "$version" \
+            --title "$version" \
+            --notes-file release_notes.md \
+            --verify-tag
+
+      - name: Publish to Galaxy
+        if: steps.version.outputs.release == 'true'
+        uses: robertdebock/galaxy-action@1.2.1
+        with:
+          galaxy_api_key: ${{ secrets.galaxy_api_key }}
+          git_branch: main
