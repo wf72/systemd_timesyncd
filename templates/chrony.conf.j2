@@ -1,4 +1,4 @@
-{% for server in timesync_fallback_ntp_hosts %}
+{% for server in timesync_ntp_hosts %}
 server {{ server }} iburst
 {% endfor %}
 makestep 10 3
